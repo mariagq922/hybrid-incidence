@@ -9,8 +9,6 @@ pacman::p_load(dplyr,
                gridExtra,
                hrbrthemes,
                ggthemes,
-               foreach,
-               doParallel,
                labelled)
 # source('R/1-data-cleaning-formatting.R')
 data.path <- c("...")
@@ -137,75 +135,124 @@ df.select <- df.care3 %>%
   select(-hus_careseek_efgh)
 
 # group lasso to keep categorical variables together ----
+#
+# Logistic-loss group lasso over all main effects and two-way interactions.
+# Same method as the simulation pipeline
+# (simulation/4a-propensity-model-selection/run_model_selection.R), except
+# with 10-fold CV:
+#   - y coded -1/1, as gglasso's logistic loss requires
+#   - each model.matrix column mapped to its formula term by position (the
+#     "assign" attribute), not by parsing column names
+#   - every column standardized (gglasso doesn't do this itself)
+#   - main-effects group unpenalized (pf = 0); main effects are always kept
+# cv.gglasso is single-threaded: it never used the old doParallel cluster,
+# so that setup has been removed.
+
+# model.matrix() silently drops rows with NA, which would misalign x and y
+stopifnot("df.select has missing values -- impute or drop them first" =
+            !anyNA(df.select))
 
 # Create a matrix of predictors, including all two-way interactions
-x <- model.matrix(hus_careseek_mad ~ .^2, data = df.select)[, -1]
-y <- as.numeric(df.select$hus_careseek_mad)
+tf <- terms(hus_careseek_mad ~ .^2, data = df.select)
+term_labels <- attr(tf, "term.labels")  # e.g. "pop_age", "pop_country:pop_age"
+term_order  <- attr(tf, "order")        # 1 = main effect, 2 = interaction
 
-# specify groups
-set.groups <- data.frame(v = names(as.data.frame(x))) 
+mm <- model.matrix(tf, data = df.select)
+col_term_idx <- attr(mm, "assign")[-1]  # term index per column, intercept dropped
+x <- mm[, -1, drop = FALSE]
+col_terms <- term_labels[col_term_idx]  # formula term for every column of x
 
-# Split the character variable using ":"
-split_data <- strsplit(set.groups$v, ":")
+# Outcome coded -1/1 for gglasso's logistic loss
+y_raw <- df.select$hus_careseek_mad
+y01 <- if (is.factor(y_raw)) as.integer(y_raw) - 1L else as.integer(y_raw)
+stopifnot("hus_careseek_mad must be binary (0/1) with both outcomes present" =
+            setequal(unique(y01), c(0L, 1L)))
+y <- ifelse(y01 == 1L, 1, -1)
+stopifnot("x and y have different row counts" = nrow(x) == length(y))
 
-# Create two new variables based on the split
-set.groups$v1 <- sapply(split_data, "[", 1)
-set.groups$v2 <- sapply(split_data, "[", 2)
+# Standardize every column (mean 0, SD 1). Constant columns keep SD 1 so they
+# center to zeros and never enter the model, without moving any columns.
+x_center <- colMeans(x)
+x_sd <- apply(x, 2, sd)
+x_sd[x_sd == 0] <- 1
+x <- scale(x, center = x_center, scale = x_sd)
 
-set.groups1 <- set.groups %>% 
-  mutate(v1 = ifelse(grepl("pop_country",v1),substr(v1,1,11),v1),
-         v2 = ifelse(grepl("pop_country",v2),substr(v2,1,11),v2)) %>% 
-  mutate(v1 = ifelse(grepl("final_quintile",v1),substr(v1,1,14),v1),
-         v2 = ifelse(grepl("final_quintile",v2),substr(v2,1,14),v2)) %>% 
-  mutate(v1 = ifelse(grepl("cond_drink",v1),substr(v1,1,10),v1),
-         v2 = ifelse(grepl("cond_drink",v2),substr(v2,1,10),v2)) %>% 
-  mutate(v1 = ifelse(v1 %in% c("condWell/Alert",
-                               "condRestless/Irritable",
-                               "condLethargic or Unconscious"),substr(v1,1,4),v1),
-         v2 = ifelse(v2 %in% c("condWell/Alert",
-                               "condRestless/Irritable",
-                               "condLethargic or Unconscious"),substr(v2,1,4),v2)) %>% 
-  mutate(v3 = paste0(v1,":",v2)) %>% 
-  mutate(v3 = ifelse(is.na(v2),"main terms",v3)) %>% 
-  mutate(grp = as.numeric(factor(v3,levels = unique(v3))))
+# Groups: all main-effect columns form one group; each two-way interaction
+# (with all of its dummy columns) forms its own group. model.matrix keeps each
+# term's columns contiguous, so these ids are consecutive as gglasso requires.
+group_label <- ifelse(term_order[col_term_idx] == 1, "main terms", col_terms)
+groups <- as.integer(factor(group_label, levels = unique(group_label)))
+stopifnot("group ids must be consecutive (each group's columns contiguous)" =
+            !is.unsorted(groups) && all(diff(groups) %in% c(0L, 1L)))
 
-groups <- as.vector(set.groups1$grp)
+# Penalty weights: default sqrt(group size), but 0 for the main-effects group
+# (they're forced into the propensity model anyway)
+pf <- sqrt(as.numeric(table(groups)))
+pf[unique(group_label) == "main terms"] <- 0
 
-# Setup parallelization
-num_cores <- parallel::detectCores() - 1
-cl <- makeCluster(num_cores)
-registerDoParallel(cl)
-
-# cross-validated lasso with parallelization
+# cross-validated group lasso, logistic loss, lambda chosen by CV deviance
 set.seed(123)  # For reproducibility
-lasso_grp <- cv.gglasso(x = x, y = y, nfolds = 10, group = groups)
-
-# Stop the cluster after computation
-stopCluster(cl)
-
-# to run without parallelization
-# lasso_grp <- cv.gglasso(x,y,nfolds = 10, group = groups)
+lasso_grp <- cv.gglasso(x = x, y = y, group = groups, nfolds = 10,
+                        loss = "logit", pred.loss = "loss", pf = pf)
 summary(lasso_grp)
+lasso_grp$lambda.min
+lasso_grp$lambda.1se
 
 plot(lasso_grp)
 
+# Selected coefficients (back-transformed to the original column scale) and
+# the formula terms they belong to, at a given lambda
+selected_at <- function(cv_fit, s) {
+  coefs <- as.matrix(coef(cv_fit$gglasso.fit, s = s))
+  coefs_no_int <- coefs[rownames(coefs) != "(Intercept)", 1, drop = FALSE]
+  stopifnot("coefficient rows don't line up with the columns of x" =
+              nrow(coefs_no_int) == ncol(x) &&
+              (is.null(rownames(coefs_no_int)) ||
+                 identical(rownames(coefs_no_int), colnames(x))))
+  ix <- which(abs(coefs_no_int[, 1]) > 0)
+  list(coefs = coefs_no_int[ix, 1, drop = FALSE] / x_sd[ix],
+       terms = unique(col_terms[ix]))
+}
+
 # more regularization
-pre=coef(lasso_grp$gglasso.fit,s=lasso_grp$lambda.1se)
+sel_1se <- selected_at(lasso_grp, lasso_grp$lambda.1se)
+setdiff(sel_1se$terms, term_labels[term_order == 1])  # interactions selected
+sel_1se$coefs
 
-coefs = as.matrix(pre) 
-ix = which(abs(coefs[,1]) > 0)
-length(ix) 
+# less regularization -- used for the propensity model below, as in the
+# simulations
+sel_min <- selected_at(lasso_grp, lasso_grp$lambda.min)
+setdiff(sel_min$terms, term_labels[term_order == 1])  # interactions selected
+sel_min$coefs
 
-coefs[ix,1, drop=FALSE]
+# Propensity-model formula: every main effect + interactions selected at
+# lambda.min, renamed to the analysis variable names used in df.ps.hus /
+# df.ps.case (see the rename below)
+var_rename <- c(pop_age         = "age",
+                pop_sex         = "sex",
+                pop_country     = "country",
+                hus_fever_days  = "fever_days",
+                hus_vomit_days  = "vomit_days",
+                hus_vomit_times = "vomit_times",
+                hus_stools      = "stools",
+                hus_blood       = "blood",
+                final_quintile  = "wealth_quintile")
 
-# less regularization
-pre=coef(lasso_grp$gglasso.fit,s=lasso_grp$lambda.min)
+rename_term <- function(term) {
+  parts <- strsplit(term, ":", fixed = TRUE)[[1]]
+  unmapped <- setdiff(parts, names(var_rename))
+  if (length(unmapped) > 0) {
+    stop("No analysis name for: ", paste(unmapped, collapse = ", "),
+         " -- add it to var_rename")
+  }
+  paste(var_rename[parts], collapse = ":")
+}
 
-coefs = as.matrix(pre) 
-ix = which(abs(coefs[,1]) > 0)
-length(ix) 
-
-coefs[ix,1, drop=FALSE]
+ps_terms <- unique(c(term_labels[term_order == 1], sel_min$terms))
+ps_formula <- reformulate(vapply(ps_terms, rename_term, character(1),
+                                 USE.NAMES = FALSE),
+                          response = "hus_careseek_mad")
+ps_formula
 
 # rename variables across HUS and enrollment data to be the same ----
 df.ps.hus <- df.care3 %>% 
@@ -307,36 +354,9 @@ df.ps.case2[!complete.cases(df.ps.case2),]
 df.ps.case <- df.ps.case2
 
 # propensity scores in case data ----
-m.hus <- glm(hus_careseek_mad ~ country +
-               age +
-               sex +
-               fever_days +
-               vomit_days +
-               vomit_times +
-               stools +
-               blood +
-               wealth_quintile +
-               country*age +
-               country*fever_days +
-               country*vomit_days +
-               country*vomit_times +
-               country*stools +
-               age*sex +
-               age*fever_days +
-               age*vomit_days +
-               age*vomit_times +
-               age*stools +
-               age*wealth_quintile +
-               fever_days*vomit_days +
-               fever_days*vomit_times +
-               fever_days*stools +
-               fever_days*blood +
-               fever_days*wealth_quintile +
-               vomit_days*vomit_times +
-               vomit_times*blood +
-               stools*blood +
-               stools*wealth_quintile ,
-             data = df.ps.hus, family = binomial)
+# Logistic model with the lasso-selected formula (all main effects +
+# interactions selected at lambda.min above)
+m.hus <- glm(ps_formula, data = df.ps.hus, family = binomial)
 
 df.ps.case$ps <- predict(m.hus, newdata = df.ps.case, type = "response")
 

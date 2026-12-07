@@ -1,0 +1,1520 @@
+---
+title: "Supplementary Tables and Figures"
+format:
+  pdf:
+    documentclass: article
+    geometry: [margin=0.4in, bottom=0.55in, footskip=0.3in]
+    fig-pos: "H"
+    toc: true
+    toc-depth: 2
+header-includes:
+  - \usepackage{pdflscape}
+  - \usepackage{longtable}
+  - \usepackage{booktabs}
+  - \usepackage{caption}
+  - \captionsetup{skip=2pt}
+  - \setlength{\LTpre}{0pt}
+  - \setlength{\LTpost}{0pt}
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+<!--
+==============================================================================
+6-supplementary-results.qmd
+(extends 6-summary_table_report.qmd: the Definitions come first, then four new
+supplementary tables, then the existing tables, now also numbered as
+supplementary tables)
+
+TABLE NUMBERING
+---------------
+Every table is a "Supplementary Table" (the LaTeX table label is switched once
+in the first table chunk). Numbers are set by hand with set_table_number(), and
+each table's caption is added to the table of contents with toc_entry(), under
+a "Simulation Parameters and EFGH Descriptive Results" group (Tables 1-4), a
+"Simulation Results" group (Tables 5-8), or an "EFGH Results" group (Tables
+9-11) added with toc_group(); the table pages have no section headings of their
+own. Tables 1-5 keep their page layout; Tables 6-11 are portrait pages. Pairs of tables that are
+all diarrhea, then MSD, are A and B:
+  1-4      new tables (Part 0 below)
+  5A / 5B  incidence, bias, and Wald CI performance        (Part 1)
+  6        marginal care-seeking % and PS weight summaries by scenario and
+           PS model (ps_summary_all_scenarios.Rds)
+  7A / 7B  CI or SI coverage by incidence type and method        (Part 2)
+  8A / 8B  CI or SI width by incidence type and method
+  9A / 9B  real data (EFGH): incidence and 95% CI or SI by country,
+           uncertainty method, and incidence type               (Part 3;
+           the point estimates and intervals behind Tables 11A / 11B)
+  10A / 10B  real data (EFGH): incidence, bootstrap Wald CI, and CI width by
+           country and healthcare-seeking adjustment approach   (Part 3;
+           the data behind manuscript Figure 5)
+  11A / 11B  real data (EFGH): CI or SI width by country, uncertainty method,
+           and incidence type                                    (Part 3;
+           the data behind manuscript Figure 6, extended to all incidence types)
+
+PART 0 -- Supplementary Tables 1-4 (new; first four tables)
+------------------------------------------------------------
+  Supplementary Table 1: parameters for simulated hybrid studies (static
+    values, as in Aim1_manuscript_supplement.docx).
+  Supplementary Table 2: odds ratios from the care-seeking regression models
+    used to parametrize the simulations (average, low, high, high interaction).
+  Supplementary Table 3: odds ratios from the Shigella etiology and MSD models.
+    Tables 2-3 come from the all_models object in 1b-output-param-coef.R (code
+    copied in and re-run here), split by outcome.
+  Supplementary Table 4: characteristics of EFGH HUS respondents (the t.aim1
+    object from 1-descriptive-analyses.R; code copied in and re-run here).
+  Reads data/m-estim-data.Rds, data/m_prop*.Rds and data/HUS_formatted.RDS
+  (via here::here()).
+
+PART 1 -- bootstrap Wald CI summary (first two tables)
+------------------------------------------------------
+Summarizes, for each scenario x healthcare-seeking adjustment approach, overall ("Total")
+incidence performance:
+  - true incidence:      median (range) of true_est across sims
+  - estimated incidence:  median (range) of est across sims
+  - relative difference: bias = (est - true_est) / true_est, median (IQR)
+  - coverage:             proportion of sims whose bootstrap Wald 95% CI
+                           straddled true_est
+  - width:                ci_upper - ci_lower for the bootstrap Wald 95%
+                           CI, median (IQR)
+
+Filtered to result_type == "incidence" and inc_type == "Total" (overall
+incidence, not denominator/enrolled/sought-care), and to ci_kind == "Wald"
+(coverage/width are Wald-CI-specific by request; est/true_est/bias are
+identical between the Wald and Percentile rows in the cleaned data, so
+filtering to Wald avoids double-counting each sim without changing those
+values).
+
+Reads simulation/clean data/bootstrap_inc_all_scenarios.Rds, the output of
+4c-clean_bootstrap_hc_adjust_results.R. Two tables are produced -- one for
+all-diarrhea, one for MSD (gems_msd) -- each with one row per scenario x
+hc_adjustment, grouped/packed by scenario. Scenario blocks are sorted by
+case-count level first (High, Average, Low), then care-seeking level (High,
+Average, Low, High-interaction); within each scenario, rows are sorted by
+PS-model category then hc_adjustment. Because hc_adjustment's display
+labels repeat across the main-terms and lasso (interaction) PS models
+(e.g. "PS weights" appears for both ps_weight and ps_weight_lasso -- see
+4c/5's comments), the category and approach are combined into a single
+"Healthcare-seeking adjustment approach" label: the bare approach name for the marginal/
+stratified-% category (no PS model involved), or that name prefixed with
+"Main terms:" / "Interaction:" for the two PS-model categories.
+
+Column headers wrap onto a second line (e.g. "True incidence" /
+"median (range)") to keep columns narrow. The bias and coverage cells are
+shown in red when bias's IQR doesn't overlap 0, or coverage is below
+94%, respectively -- and bolded (independent of that) when median bias
+is within -1% to 1%, or coverage is between 94% to 96% (non-inclusive).
+Each table has a footnote explaining what red/bold mean.
+
+PART 2 -- coverage and width by uncertainty estimation method (remaining four tables)
+------------------------------------------------------------------
+Reads simulation/clean data/uncertainty_by_sim_all_scenarios.Rds, the output
+of 4d-clean_uncertainty_results.R (one row per scenario x sim x method x
+inc_type x gems_msd [x hc_adjustment for overall], four core approaches
+only). The four methods (Bootstrap percentile, Bootstrap Wald, M-estimation,
+Monte Carlo) are the columns. Each set below is shown first for all
+diarrhea, then for MSD:
+  1. coverage by scenario x incidence type (the "Total" row uses the main
+     terms PS model with CV truncation)
+  2. width by scenario x incidence type (same "Total" row as in 1)
+(The coverage and width tables for overall incidence by healthcare-seeking
+adjustment approach are not shown.)
+Coverage cells use the same red / bold criteria as the Part 1 coverage
+column (red: 94% or less; bold: 94% to 96% non-inclusive). Width cells are
+median (IQR) across sims, unflagged.
+
+PART 3 -- real-data tables (Supplementary Tables 9-11, last six tables)
+------------------------------------------------------------------------
+  9A / 9B: same data as 11A / 11B (below). One row per country x incidence
+    type: incidence per 100 person-years (point estimate from the bootstrap
+    results, identical across methods) and the 95% CI or SI lower - upper
+    bound for each of the four methods (columns).
+  10A / 10B: reads output/methods manuscript/clean data/bootstrap_inc_clean.Rds
+    (as in figure 5 of 5c-manuscript-figures.R): Total incidence, Wald CIs,
+    99%/95% truncation approaches dropped (as in figure 5). One row per
+    country x adjustment approach: incidence, Wald 95% CI, CI width.
+  11A / 11B: reads output/methods manuscript/boot_all_results.RDS,
+    geex_ci_results_cv_trim.RDS and mc_norm_results_cv_trim.RDS (as in figure
+    6). CI or SI width by country x incidence type (rows) and method
+    (columns); the Total row uses the main terms PS model w/ CV truncation.
+    Raw incidence-type codes are mapped to display labels by inc_level_label()
+    in the prep-real-methods chunk -- check that mapping against the data.
+
+Render with: quarto render 6-supplementary-results.qmd
+==============================================================================
+-->
+
+```{r}
+#| label: setup
+
+library(dplyr)
+library(tidyr)
+library(knitr)
+library(kableExtra)
+library(scales)
+library(here)
+library(tibble)
+library(gtsummary)   # Supplementary Tables 2-4
+library(labelled)    # variable labels for the Supplementary Tables 2-3 models
+
+data_path <- here::here("simulation", "clean data", "bootstrap_inc_all_scenarios.Rds")
+all_results <- readRDS(data_path)
+
+# per-sim coverage / width for all four CI methods (output of
+# 4d-clean_uncertainty_results.R) -- used by the Part 2 tables
+unc_path <- here::here("simulation", "clean data", "uncertainty_by_sim_all_scenarios.Rds")
+unc_df <- readRDS(unc_path)
+```
+
+```{r}
+#| label: prep-data
+
+# ---------------------------------------------------------------------------
+# Filter to overall ("Total") incidence, Wald CIs only (see header note on
+# why Wald-only doesn't affect true_est/est/bias).
+# ---------------------------------------------------------------------------
+wald_df <- all_results %>%
+  filter(result_type == "incidence",
+         inc_type == "Total",
+         ci_kind == "Wald",
+         hc_adjustment_cat != "True PS model")
+
+# ---------------------------------------------------------------------------
+# Formatting helpers. Return "--" (rather than "NA (NA - NA)") when a
+# scenario x hc_adjustment combo has no valid sims at all, since some healthcare-seeking
+# adjustment approaches fail to produce an estimate for a portion (or, in
+# rare cases, all) of sims under some scenarios (see 5-plot's note on
+# `data_complete`).
+#
+# The bias/coverage cells are conditionally colored red below via
+# kableExtra::cell_spec(), and the column headers are wrapped onto a second
+# line via kableExtra::linebreak() -- both emit raw LaTeX markup (color
+# commands / \makecell), which requires kbl(..., escape = FALSE) in
+# build_table() so that markup isn't itself escaped away. That in turn
+# means NO cell or header text gets automatic LaTeX escaping anymore, so
+# every literal "%" (in "Care seeking % by age", "Coverage (Wald 95% CI)",
+# etc.) has to be escaped by hand -- esc_pct() below does that for computed
+# values; headers and the hc_adjustment label below are escaped inline.
+# ---------------------------------------------------------------------------
+esc_pct <- function(x) gsub("%", "\\%", x, fixed = TRUE)
+
+fmt_median_range <- function(x, accuracy = 0.1) {
+  x <- x[!is.na(x)]
+  if (length(x) == 0) return("--")
+  paste0(scales::comma(median(x), accuracy = accuracy),
+         " (", scales::comma(min(x), accuracy = accuracy),
+         " - ", scales::comma(max(x), accuracy = accuracy), ")")
+}
+
+fmt_median_iqr <- function(x, accuracy = 0.1) {
+  x <- x[!is.na(x)]
+  if (length(x) == 0) return("--")
+  paste0(scales::comma(median(x), accuracy = accuracy),
+         " (", scales::comma(quantile(x, 0.25), accuracy = accuracy),
+         " - ", scales::comma(quantile(x, 0.75), accuracy = accuracy), ")")
+}
+
+fmt_median_iqr_pct <- function(x, accuracy = 0.1) {
+  x <- x[!is.na(x)]
+  if (length(x) == 0) return("--")
+  esc_pct(paste0(scales::percent(median(x), accuracy = accuracy),
+         " (", scales::percent(quantile(x, 0.25), accuracy = accuracy),
+         " - ", scales::percent(quantile(x, 0.75), accuracy = accuracy), ")"))
+}
+
+fmt_pct <- function(x, accuracy = 0.1) {
+  x <- x[!is.na(x)]
+  if (length(x) == 0) return("--")
+  esc_pct(scales::percent(mean(x), accuracy = accuracy))
+}
+
+# NA-safe quantile/mean, used only to *decide* the red-highlight flags below
+# (kept separate from the fmt_*() display strings above so an empty/all-NA
+# group flags as "not applicable" rather than a spurious TRUE/FALSE).
+safe_quantile <- function(x, probs) {
+  x <- x[!is.na(x)]
+  if (length(x) == 0) return(NA_real_)
+  unname(quantile(x, probs))
+}
+
+safe_mean <- function(x) {
+  x <- x[!is.na(x)]
+  if (length(x) == 0) return(NA_real_)
+  mean(x)
+}
+
+# ---------------------------------------------------------------------------
+# Summarize: one row per gems_msd x scenario x hc_adjustment_cat x
+# hc_adjustment. Scenario blocks are sorted by case-count level (High,
+# Average, Low) and, within that, care-seeking level (High, Average, Low,
+# High-interaction) -- parsed out of the `scenario` label as temporary sort keys, since
+# the scenario factor itself is ordered case-count-primary (see 4c). Within
+# each scenario, rows are sorted by hc_adjustment_cat then hc_adjustment,
+# and those two are collapsed into a single label: the bare hc_adjustment
+# label for the marginal/stratified-% category (no PS model involved), or
+# that label prefixed with "Main terms:" / "Interaction:" for the two
+# PS-model categories -- needed because those two categories otherwise
+# reuse the exact same hc_adjustment display text (e.g. "PS weights" for
+# both ps_weight and ps_weight_lasso; see 4c/5's notes on this).
+#
+# Bias and coverage are flagged (and, in build_table(), colored red) when:
+#   - bias:     the sim-level IQR (25th-75th pctile) does not overlap 0
+#   - coverage: mean coverage across sims is 94% or lower
+# They're bolded (independent of the red flag above -- a cell can be both)
+# when:
+#   - bias:     median bias is between -1% and 1%
+#   - coverage: mean coverage is between 94% and 96% (non-inclusive)
+# ---------------------------------------------------------------------------
+summary_tbl <- wald_df %>%
+  group_by(gems_msd, scenario, hc_adjustment_cat, hc_adjustment) %>%
+  summarise(
+    true_inc      = fmt_median_range(true_est),
+    est_inc       = fmt_median_range(est),
+    bias_disp     = fmt_median_iqr_pct(bias),
+    bias_median   = safe_quantile(bias, 0.5),
+    bias_lower    = safe_quantile(bias, 0.25),
+    bias_upper    = safe_quantile(bias, 0.75),
+    coverage_disp = fmt_pct(coverage),
+    coverage_mean = safe_mean(coverage),
+    width_disp    = fmt_median_iqr(width),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    careseek_level = case_when(
+      grepl("average care seeking$", scenario) ~ "Average",
+      grepl("low care seeking$", scenario)     ~ "Low",
+      grepl("high care seeking$", scenario)    ~ "High",
+      grepl("high-interaction care seeking$", scenario)    ~ "Interaction",
+    ),
+    careseek_level = factor(careseek_level, levels = c("High", "Average", "Low", "Interaction")),
+    cases_level = case_when(
+      grepl("^Average cases", scenario) ~ "Average",
+      grepl("^High cases", scenario)    ~ "High",
+      grepl("^Low cases", scenario)     ~ "Low"
+    ),
+    cases_level = factor(cases_level, levels = c("High", "Average", "Low"))
+  ) %>%
+  arrange(gems_msd, cases_level, careseek_level, hc_adjustment_cat, hc_adjustment) %>%
+  mutate(
+    hc_label = esc_pct(case_when(
+      hc_adjustment_cat == "Marginal or stratified %" ~ as.character(hc_adjustment),
+      hc_adjustment_cat == "Main terms PS model"       ~ paste("Main terms:", as.character(hc_adjustment)),
+      hc_adjustment_cat == "Interaction PS model"      ~ paste("Interaction:", as.character(hc_adjustment))
+    )),
+    bias_flag     = !is.na(bias_lower) & (bias_lower > 0 | bias_upper < 0),
+    coverage_flag = !is.na(coverage_mean) & coverage_mean <= 0.94,
+    bias_bold     = !is.na(bias_median) & bias_median >= -0.01 & bias_median <= 0.01,
+    coverage_bold = !is.na(coverage_mean) & coverage_mean > 0.94 & coverage_mean < 0.96
+  ) %>%
+  select(gems_msd, scenario, hc_label, true_inc, est_inc,
+         bias_disp, bias_flag, bias_bold,
+         coverage_disp, coverage_flag, coverage_bold, width_disp)
+
+# ---------------------------------------------------------------------------
+# Build one landscape, longtable-style kable per gems_msd level, packed by
+# scenario (via kableExtra::pack_rows) so scenario only needs to be printed
+# once per block rather than once per row. Column headers wrap onto a
+# second line (via linebreak()) to keep columns narrow; bias/coverage cells
+# are colored red and/or bolded when flagged above.
+# ---------------------------------------------------------------------------
+build_table <- function(msd_level, caption) {
+  df <- summary_tbl %>%
+    filter(gems_msd == msd_level) %>%
+    mutate(
+      bias_disp     = cell_spec(bias_disp, format = "latex", escape = FALSE,
+                                 color = ifelse(bias_flag, "red", "black"),
+                                 bold = bias_bold),
+      coverage_disp = cell_spec(coverage_disp, format = "latex", escape = FALSE,
+                                 color = ifelse(coverage_flag, "red", "black"),
+                                 bold = coverage_bold)
+    ) %>%
+    select(scenario, hc_label, true_inc, est_inc,
+           bias_disp, coverage_disp, width_disp)
+
+  # row indices (within this filtered df) at which each scenario's block
+  # starts/ends, for pack_rows()
+  scenario_rle <- rle(as.character(df$scenario))
+  group_ends <- cumsum(scenario_rle$lengths)
+  group_starts <- group_ends - scenario_rle$lengths + 1
+
+  col_names <- linebreak(
+    c("Healthcare-seeking\nadjustment approach",
+      "True incidence\nmedian (range)",
+      "Estimated incidence\nmedian (range)",
+      "Relative difference (bias)\nmedian (IQR)",
+      "Coverage\n(Wald 95\\% CI)",
+      "Width (Wald 95\\% CI)\nmedian (IQR)"),
+    align = c("l", "c", "c", "c", "c", "c")
+  )
+
+  tbl <- df %>%
+    select(-scenario) %>%
+    kbl(caption = caption, col.names = col_names, escape = FALSE,
+        booktabs = TRUE, longtable = TRUE,
+        linesep = "", align = "lrrrrr") %>%
+    kable_styling(latex_options = c("repeat_header", "hold_position"),
+                  font_size = 8) %>%
+    column_spec(1, width = "6.5cm")
+
+  for (i in seq_along(scenario_rle$values)) {
+    tbl <- tbl %>%
+      pack_rows(scenario_rle$values[i], group_starts[i], group_ends[i])
+  }
+
+  tbl <- tbl %>%
+    footnote(
+      general = c(
+        "Red: relative difference (bias) IQR does not overlap 0, or Wald 95% CI coverage is 94% or lower.",
+        "Bold: relative difference (bias) median is within -1% to 1%, or Wald 95% CI coverage is greater than 94% and lower than 96%."
+      ),
+      general_title = "",
+      threeparttable = FALSE  # longtable-compatible footnote style (appends a row, not a threeparttable minipage)
+    )
+
+  tbl
+}
+```
+
+\newpage
+
+# Definitions
+
+## Incidence levels
+
+Incidence is built up in stages. Each level adds one more weight to the case numerator; every level uses the same denominator, so differences between levels show the effect of each adjustment. In the tables, "Total" is the overall (fully adjusted) incidence, the main outcome.
+
+- **Enrolled** -- TAC-positive cases among enrolled children, unweighted (the crude numerator).
+- **Sought care at study facilities** -- enrolled cases weighted by the enrollment weight (`w_enroll`).
+- **Sought care** -- the previous level further weighted by `w_efgh`, the ratio of the proportion seeking care under the broader (MAD) definition to the proportion seeking care at the study (EFGH) facilities.
+- **Total** (overall) -- the previous level further weighted by the healthcare-seeking adjustment (1 / propensity or proportion; see below). The healthcare-seeking adjustment approach only changes this level.
+- **Denominator** -- population enumerated in the study site's catchment (country 1 only), weighted for the proportion of clusters completed and household enumeration.
+
+Incidence is reported per 100 person-years. **All diarrhea** uses all TAC-positive cases; **MSD** uses only cases with moderate-to-severe diarrhea.
+
+## Healthcare-seeking adjustment approaches
+
+All approaches estimate the probability that a child with diarrhea seeks care, using the HUS (healthcare utilization survey) data from all sites, and weight each case by the inverse of that probability. They differ in how the probability is estimated and whether extreme weights are capped.
+
+- **Marginal care seeking %** -- logistic model with country only (a marginal proportion for the study site).
+- **Care seeking % by age** -- logistic model with age group fully interacted with country.
+- **Care seeking % by age and wealth** -- logistic model with age group, wealth quintile, and country fully interacted.
+- **Main terms PS model** -- propensity score (PS) from a logistic regression of care seeking on age, fever days, vomiting days, stools, blood in stool, wealth quintile, and country (main effects only).
+- **Interaction PS model** -- PS from the model selected by the LASSO in the model-selection step (a separate formula for each simulated dataset), which can include interactions.
+
+Within each PS model, the weight (1 / PS) can be used as is or truncated:
+
+- **PS weights** -- untruncated 1 / PS.
+- **PS weights (trunc. 99%) / (trunc. 95%)** -- weights capped at the 99th / 95th percentile.
+- **PS weights (trunc. CV)** -- weights capped at a data-driven percentile chosen once per simulated dataset by 5-fold cross-validation over the 90th to 99th percentiles (Ju, Schwab & van der Laan 2019).
+
+In tables where the PS-based labels repeat, they are prefixed "Main terms:" or "Interaction:" to show which model they come from. The coverage and width tables by method use only four approaches: main terms PS and Interaction (LASSO) PS, each untruncated and CV-truncated.
+
+## Uncertainty estimation methods
+
+Bootstrap and M-estimation output confidence intervals (CI); Monte Carlo simulation outputs a simulation interval (SI).
+
+- **Bootstrap percentile** (CI) -- 2.5th and 97.5th percentiles of 1,000 cluster bootstrap replicates.
+- **Bootstrap Wald** (CI) -- estimate plus or minus 1.96 times the bootstrap standard error, computed on the log scale and back-transformed.
+- **M-estimation** (CI) -- Wald interval from the sandwich variance of the stacked estimating equations, on the log incidence scale; CV truncation cutoffs are held fixed.
+- **Monte Carlo** (SI) -- 2.5th and 97.5th percentiles of 10,000 draws from the estimated distributions of the model-based quantities, with Poisson numerators.
+
+## Performance measures
+
+- **Relative difference (bias)** -- (estimate - true) / true incidence.
+- **Coverage** -- proportion of simulated datasets whose 95% CI or SI contains the true incidence. Red: 94% or lower. Bold: greater than 94% and lower than 96%.
+- **Width** -- upper minus lower bound of the 95% CI or SI, median (IQR) across simulated datasets.
+
+
+```{r}
+#| label: tbl-supp1
+#| results: asis
+
+# ===========================================================================
+# PART 0: Supplementary Tables 1-4 (placed above all existing tables)
+# ===========================================================================
+# All tables in this report are "Supplementary Tables": LaTeX's table caption
+# label is switched from "Table" to "Supplementary Table" here, and each table
+# sets its own number (set_table_number()) -- 1-4 below, then 5A/5B onward for
+# the all diarrhea / MSD pairs.
+cat("\\renewcommand{\\tablename}{Supplementary Table}\n\n")
+
+# Table notes are printed as ordinary wrapped paragraphs under the table:
+# kableExtra::footnote() on a longtable puts every note on one unwrapped line,
+# so a long note runs off the page. The notes go in a raw LaTeX minipage the
+# width of the text (escaped by hand, like the other raw-LaTeX cells).
+esc_tex <- function(x) gsub("([%&#_])", "\\\\\\1", x)
+# The table pages have no section headings; instead each table's caption is
+# added to the table of contents (page-linked) as a subsection-level entry,
+# under a section-level group entry added with toc_group() ("Simulation
+# Parameters and EFGH Descriptive Results" for Supplementary Tables 1-4,
+# "Simulation Results" for 5-8, "EFGH Results" for 9-11).
+# `raw = TRUE` for captions that are already LaTeX-escaped (the Part 1 / Part 2
+# captions, which contain "\\%").
+toc_group <- function(title) {
+  cat("\n\\phantomsection\\addcontentsline{toc}{section}{", title, "}\n\n", sep = "")
+}
+toc_entry <- function(n, caption, raw = FALSE) {
+  if (!raw) caption <- esc_tex(caption)
+  cat("\n\\phantomsection\\addcontentsline{toc}{subsection}{Supplementary Table ",
+      n, ". ", caption, "}\n\n", sep = "")
+}
+# Table numbers are set by hand (so a pair of tables can be 6A / 6B): the
+# printed number is whatever \thetable expands to at the time of the caption.
+set_table_number <- function(n) {
+  cat("\n\\renewcommand{\\thetable}{", n, "}\n", sep = "")
+}
+cat_notes <- function(general = NULL, numbered = NULL) {
+  cat("\\begin{minipage}{\\linewidth}\\footnotesize",
+      "\\setlength{\\parindent}{0pt}\\setlength{\\parskip}{2pt}\n")
+  for (x in general) cat(esc_tex(x), "\\par\n")
+  for (i in seq_along(numbered)) {
+    cat("\\textsuperscript{", i, "} ", esc_tex(numbered[i]), "\\par\n", sep = "")
+  }
+  cat("\\end{minipage}\n")
+}
+
+# ---------------------------------------------------------------------------
+# Supplementary Table 1: parameters for simulated hybrid studies (static
+# values, copied from Aim1_manuscript_supplement.docx). kbl(escape = FALSE) is
+# needed for the footnote markers, so LaTeX special characters in the text
+# below are escaped by hand ("<" -> "$<$"; "&" is only used in the pack_rows()
+# group label, which kableExtra escapes itself).
+# ---------------------------------------------------------------------------
+fm1 <- kableExtra::footnote_marker_number(1, "latex")  # Poisson minimum of 1
+fm2 <- kableExtra::footnote_marker_number(2, "latex")  # variability SDs
+fm3 <- kableExtra::footnote_marker_number(3, "latex")  # MSD
+fm4 <- kableExtra::footnote_marker_number(4, "latex")  # age groups
+
+param_tbl <- tibble::tribble(
+  ~group,                              ~parameter,                                           ~value,                                                                  ~dist,
+  "For population at risk",            "Number of catchment area clusters",                  "500",                                                                   "Fixed",
+  "For population at risk",            "Proportion of clusters enumerated",                  "0.6",                                                                   "Binomial",
+  "For population at risk",            "Households per cluster",                             "100-200",                                                               "Uniform",
+  "For population at risk",            "Proportion of HH enumerated",                        "0.97",                                                                  "Binomial",
+  "For population at risk",            "Proportion of HH with 1+ kid $<$5y",                 "0.4",                                                                   "Binomial",
+  "For population at risk",            paste0("Avg number of kids $<$5y in HH with 1+ kid $<$5y", fm1), "1.4",                                                                   "Poisson",
+  "For population at risk",            "Proportion of kids 6-35m reporting diarrhea",        "0.1",                                                                   "Binomial",
+  "For population at risk",            "Healthcare-seeking among those with diarrhea",       "Propensity score based on regression models in Supplementary Table 2",  "Binomial",
+  "For population at risk",            "Cluster-level variability in healthcare-seeking",    "0.5",                                                                   paste0("Normal", fm2),
+  "For population at risk",            "Proportion seeking care at study facilities (among those who sought care)", "0.4",                                                                   "Binomial",
+  "For diarrhea cases",                "Number of study facilities",                         "10",                                                                    "Fixed",
+  "For diarrhea cases",                "Proportion of cases enrolled in study (among those seeking care at study facilities)", "0.7",                                                                   "Binomial",
+  "For diarrhea cases",                "Shigella etiology",                                  "Propensity score based on regression model in Supplementary Table 3",   "Binomial",
+  "For diarrhea cases",                paste0("Moderate-to-severe diarrhea (MSD)", fm3),      "Propensity score based on regression model in Supplementary Table 3",   "Binomial",
+  "For both (pop. at risk & cases)",   paste0("Avg stools (by age group)", fm4, "\\textsuperscript{,}", fm1),             "4.8, 4.6, 4.5, 4.4, 4.5",                                               "Poisson",
+  "For both (pop. at risk & cases)",   paste0("Probability of blood in stool (by age group)", fm4), "0.05, 0.07, 0.08, 0.10, 0.09",                                   "Binomial",
+  "For both (pop. at risk & cases)",   paste0("Avg days with fever (by age group)", fm4),    "1.5, 1.3, 1.3, 1.3, 1.2",                                               "Poisson",
+  "For both (pop. at risk & cases)",   paste0("Avg days with vomiting (by age group)", fm4), "0.8, 0.7, 0.5, 0.5, 0.5",                                               "Poisson",
+  "For both (pop. at risk & cases)",   "Individual-level variability in healthcare-seeking", "0.5",                                                                   paste0("Normal", fm2)
+)
+
+cap_supp1 <- "Parameters for simulated hybrid studies, based on EFGH data."
+
+param_rle    <- rle(param_tbl$group)
+param_ends   <- cumsum(param_rle$lengths)
+param_starts <- param_ends - param_rle$lengths + 1
+
+tbl_supp1 <- param_tbl %>%
+  select(-group) %>%
+  kbl(caption = cap_supp1,
+      col.names = c("Parameter", "Value", "Distribution"),
+      escape = FALSE, booktabs = TRUE, longtable = TRUE,
+      linesep = "", align = "lll") %>%
+  kable_styling(latex_options = c("repeat_header", "hold_position"),
+                font_size = 9) %>%
+  column_spec(1, width = "6.8cm") %>%
+  column_spec(2, width = "7cm") %>%
+  column_spec(3, width = "2.5cm")
+
+for (i in seq_along(param_rle$values)) {
+  tbl_supp1 <- tbl_supp1 %>%
+    pack_rows(param_rle$values[i], param_starts[i], param_ends[i])
+}
+
+notes_supp1 <- c(
+      "Poisson draw with a minimum of 1; the value shown is the Poisson mean before this minimum is applied.",
+      "Value is standard deviation applied to a normal distribution with mean 0, added on the logit scale of the healthcare-seeking model. Cases are not assigned to a cluster, so each case instead receives a single draw with a standard deviation combining the cluster-level and individual-level variability (square root of the sum of their squares, 0.71).",
+      "Children with blood in stool are always classified as MSD; the propensity score model is used only for children without blood in stool.",
+      "Age groups: 6-11, 12-17, 18-23, 24-29, and 30-35 months")
+
+cat("\\newpage\n")
+toc_group("Simulation Parameters and EFGH Descriptive Results")
+toc_entry(1, cap_supp1)
+set_table_number(1)
+print(tbl_supp1)
+cat_notes(numbered = notes_supp1)
+```
+
+```{r}
+#| label: prep-supp2
+
+# ---------------------------------------------------------------------------
+# Supplementary Tables 2-3: odds ratios from the regression models used to
+# parametrize the simulated hybrid studies. Code below is from
+# 1b-output-param-coef.R (the all_models object), minus the xlsx exports.
+# ---------------------------------------------------------------------------
+
+## probability of healthcare-seeking among HUS
+df.m <- readRDS(here::here("data", "m-estim-data.Rds")) %>%
+  labelled::set_variable_labels(age = "Age in months",
+                                fever_days = "Number of days with fever",
+                                vomit_days = "Number of days with vomiting",
+                                stools = "Number of loose stools on worst day of diarrhea",
+                                blood = "Blood in stool",
+                                wealth_quintile = "Wealth quintile")
+
+# Same formula as 1-sim-param.R
+model.mad <- hus_careseek_mad ~ age +
+  fever_days +
+  vomit_days +
+  stools +
+  blood +
+  wealth_quintile +
+  age * fever_days +
+  age * vomit_days +
+  age * stools +
+  age * wealth_quintile +
+  fever_days * vomit_days +
+  fever_days * stools +
+  fever_days * blood +
+  fever_days * wealth_quintile +
+  stools * blood +
+  stools * wealth_quintile
+
+# average careseeking (fit to all HUS, as in 1-sim-param.R)
+m_prop <- glm(model.mad,
+              data = df.m %>% filter(hus == 1),
+              family = binomial)
+
+m.hc <- gtsummary::tbl_regression(m_prop,
+                                  exponentiate = TRUE,
+                                  intercept = TRUE)
+
+## Scenario careseeking models
+# The low / high / high-interaction models are the average model with
+# hand-set coefficients (not refit), saved by 1-sim-param.R; only the
+# exponentiated coefficients are reported (no SEs / CIs).
+or_table <- function(path, col_name) {
+  m <- readRDS(path)
+  tibble::tibble(Characteristic = names(m$coefficients),
+                 !!col_name := round(exp(unname(m$coefficients)), 2))
+}
+
+m_prop_avg_rds  <- or_table(here::here("data", "m_prop.Rds"),         "Average")
+m_prop_low_rds  <- or_table(here::here("data", "m_prop_low.Rds"),     "Low")
+m_prop_hi_rds   <- or_table(here::here("data", "m_prop_high.Rds"),    "High")
+m_prop_hint_rds <- or_table(here::here("data", "m_prop_hi_int.Rds"),  "High interaction")
+
+# propensity that pathogen is Shigella
+model.shig <- tac_pos ~ age +
+  fever_days +
+  vomit_days +
+  stools +
+  blood +
+  wealth_quintile
+m_shig <- glm(model.shig,
+              data = df.m %>% filter(case == 1),
+              family = binomial)
+
+m.shig <- gtsummary::tbl_regression(m_shig,
+                                    exponentiate = TRUE,
+                                    intercept = TRUE)
+
+# propensity that case is MSD
+# filtered to those with no blood since all with blood are MSD
+model.msd <- gems_msd ~ age +
+  fever_days +
+  vomit_days +
+  stools +
+  wealth_quintile +
+  tac_pos
+m_msd <- glm(model.msd,
+             data = df.m %>% filter(case == 1 & blood == 0),
+             family = binomial)
+
+m.msd <- gtsummary::tbl_regression(m_msd,
+                                   exponentiate = TRUE,
+                                   intercept = TRUE)
+
+## All models in one table (one column per model)
+# Cells show OR (95% CI) for the three models fit to data (average
+# care-seeking, Shigella, MSD); the low / high / high-interaction
+# care-seeking models have hand-set coefficients, so they show the OR only.
+# The intercept row is exp(intercept). Blank cells = term not in that model.
+fmt_num <- function(x) sprintf("%.2f", x)
+
+or_ci_col <- function(tbl, col_name) {
+  tbl$table_body %>%
+    filter(!is.na(estimate)) %>%    # drops reference-level rows
+    transmute(Characteristic = term,
+              !!col_name := paste0(fmt_num(estimate), " (",
+                                   fmt_num(conf.low), ", ",
+                                   fmt_num(conf.high), ")"))
+}
+
+or_only_col <- function(df, col_name) {
+  df %>%
+    transmute(Characteristic,
+              !!col_name := fmt_num(.data[[names(df)[2]]]))
+}
+
+all_models <- or_ci_col(m.hc, "Care-seeking: average") %>%
+  left_join(or_only_col(m_prop_low_rds,   "Care-seeking: low (OR only)"),
+            by = "Characteristic") %>%
+  left_join(or_only_col(m_prop_hi_rds,    "Care-seeking: high (OR only)"),
+            by = "Characteristic") %>%
+  left_join(or_only_col(m_prop_hint_rds,  "Care-seeking: high interaction (OR only)"),
+            by = "Characteristic") %>%
+  full_join(or_ci_col(m.shig, "Shigella"), by = "Characteristic") %>%
+  full_join(or_ci_col(m.msd,  "MSD"),      by = "Characteristic")
+```
+
+```{r}
+#| label: tbl-supp2
+#| results: asis
+
+# clean row labels (same wording as the variable labels in 1b-output-param-coef.R);
+# interaction terms are split on ":" and joined with " x "
+term_labels <- c(age        = "Age in months",
+                 fever_days = "Number of days with fever",
+                 vomit_days = "Number of days with vomiting",
+                 stools     = "Number of loose stools on worst day of diarrhea",
+                 blood      = "Blood in stool",
+                 tac_pos    = "Shigella etiology")
+
+clean_term <- function(x) {
+  vapply(x, function(term) {
+    if (term == "(Intercept)") return("Intercept")
+    parts <- strsplit(term, ":", fixed = TRUE)[[1]]
+    parts <- vapply(parts, function(p) {
+      if (grepl("^wealth_quintile[1-5]$", p)) {
+        paste("Wealth quintile", sub("wealth_quintile", "", p))
+      } else if (p %in% names(term_labels)) {
+        unname(term_labels[p])
+      } else p
+    }, character(1))
+    paste(parts, collapse = " × ")
+  }, character(1), USE.NAMES = FALSE)
+}
+
+# ---------------------------------------------------------------------------
+# Supplementary Table 2: care-seeking models (average, low, high, high
+# interaction). Rows are the terms of the care-seeking model.
+# ---------------------------------------------------------------------------
+care_cols <- c("Care-seeking: average", "Care-seeking: low (OR only)",
+               "Care-seeking: high (OR only)",
+               "Care-seeking: high interaction (OR only)")
+
+care_models <- all_models %>%
+  select(Characteristic, all_of(care_cols)) %>%
+  filter(!if_all(all_of(care_cols), is.na)) %>%
+  mutate(across(-Characteristic, ~ ifelse(is.na(.x), "", .x)),
+         Characteristic = clean_term(Characteristic))
+
+cat("\n\\begin{landscape}\n\n")
+cap_supp2 <- "Odds ratios from regression models of healthcare-seeking used to parametrize simulated hybrid studies."
+toc_entry(2, cap_supp2)
+set_table_number(2)
+
+tbl_supp2 <- care_models %>%
+  kbl(caption = cap_supp2,
+      col.names = c("Characteristic", "Average (OR, 95% CI)", "Low (OR)",
+                    "High (OR)", "High interaction (OR)"),
+      booktabs = TRUE, longtable = TRUE, linesep = "", align = "lcccc") %>%
+  kable_styling(latex_options = c("repeat_header", "hold_position"),
+                font_size = 8.5) %>%
+  column_spec(1, width = "8.5cm") %>%
+  column_spec(2, width = "3.8cm") %>%
+  column_spec(3:5, width = "2.4cm")
+
+notes_supp2 <- c(
+  "OR = odds ratio, CI = confidence interval. Intercept row is exp(intercept). Reference category for wealth quintile: quintile 1 (poorest).",
+  "Average: logistic regression estimated on EFGH HUS data. Low, high, and high interaction: the average model with the intercept set to log(0.025) (low) or log(0.25) (high, high interaction) and, for high interaction, the four stools by wealth quintile coefficients multiplied by 3; coefficients are set by hand, so only the OR is shown.")
+
+print(tbl_supp2)
+cat_notes(general = notes_supp2)
+cat("\n\\end{landscape}\n")
+```
+
+```{r}
+#| label: tbl-supp3
+#| results: asis
+
+# ---------------------------------------------------------------------------
+# Supplementary Table 3: Shigella etiology and MSD models
+# ---------------------------------------------------------------------------
+sm_cols <- c("Shigella", "MSD")
+
+sm_models <- all_models %>%
+  select(Characteristic, all_of(sm_cols)) %>%
+  filter(!if_all(all_of(sm_cols), is.na)) %>%
+  mutate(across(-Characteristic, ~ ifelse(is.na(.x), "", .x)),
+         Characteristic = clean_term(Characteristic))
+
+cap_supp3 <- "Odds ratios from regression models of Shigella etiology and moderate-to-severe diarrhea (MSD) used to parametrize simulated hybrid studies."
+toc_entry(3, cap_supp3)
+set_table_number(3)
+
+tbl_supp3 <- sm_models %>%
+  kbl(caption = cap_supp3,
+      col.names = c("Characteristic", "Shigella etiology (OR, 95% CI)",
+                    "MSD (OR, 95% CI)"),
+      booktabs = TRUE, longtable = TRUE, linesep = "", align = "lcc") %>%
+  kable_styling(latex_options = c("repeat_header", "hold_position"),
+                font_size = 9) %>%
+  column_spec(1, width = "7cm") %>%
+  column_spec(2:3, width = "4.2cm")
+
+notes_supp3 <- c(
+  "OR = odds ratio, CI = confidence interval. Intercept row is exp(intercept). Reference category for wealth quintile: quintile 1 (poorest). Blank cells: term not in that model.",
+  "Shigella etiology: estimated on EFGH facility case data. MSD (moderate-to-severe diarrhea): estimated on EFGH facility case data without blood in stool (all cases with blood in stool are MSD); Shigella etiology is a predictor in this model.")
+
+print(tbl_supp3)
+cat_notes(general = notes_supp3)
+```
+
+```{r}
+#| label: prep-supp4
+
+# ---------------------------------------------------------------------------
+# Supplementary Table 4: characteristics of EFGH healthcare utilization survey
+# (HUS) respondents. Estimated here as in 1-descriptive-analyses.R (t.aim1):
+# overall column %, row % by care seeking (MAD definition), and, among those
+# who sought care, row % by care seeking at an EFGH facility; the three
+# tbl_summary()s are merged.
+#
+# Variables / labels follow the manuscript docx's Supplementary Table 3 (country,
+# wealth quintile, age, any fever, any vomit, number of loose stools, blood in
+# stool). 1-descriptive-analyses.R additionally includes pop_sex,
+# hus_fever_days, hus_vomit_days and hus_vomit_times; add them to t3_vars (and
+# t3_labels if desired) to include them.
+# ---------------------------------------------------------------------------
+df.care <- readRDS(here::here("data", "HUS_formatted.RDS"))
+
+t3_vars <- c("pop_country", "final_quintile", "pop_age",
+             "hus_fever", "hus_vomit", "hus_stools", "hus_blood")
+
+t3_labels <- list(pop_country    ~ "Country",
+                  final_quintile ~ "Wealth quintile",
+                  pop_age        ~ "Age in months",
+                  hus_fever      ~ "Any fever",
+                  hus_vomit      ~ "Any vomit",
+                  hus_stools     ~ "Number of loose stools on worst day of diarrhea",
+                  hus_blood      ~ "Blood in stool")
+
+# Compute overall (Column %)
+df.care_overall <- df.care %>%
+  select(all_of(t3_vars)) %>%
+  gtsummary::tbl_summary(
+    label = t3_labels,
+    percent = "column",  # Column % for overall
+    type = list(gtsummary::all_dichotomous() ~ "categorical")
+  ) %>%
+  gtsummary::add_n() %>%  # Add sample size before merging
+  gtsummary::modify_header(label = "**Variable**")  # Rename first column
+
+# Compute row % for stratified table
+df.care_stratified <- df.care %>%
+  select(hus_careseek_mad, all_of(t3_vars)) %>%
+  gtsummary::tbl_summary(
+    by = hus_careseek_mad,
+    label = t3_labels,
+    percent = "row",  # Row percentages for stratified columns
+    type = list(gtsummary::all_dichotomous() ~ "categorical")
+  ) %>%
+  gtsummary::add_n() %>%  # Add sample size before merging
+  gtsummary::modify_spanning_header(c("stat_1", "stat_2") ~ "**Sought Care**")
+
+df.care_efgh <- df.care %>%
+  filter(hus_careseek_mad == "Yes") %>%
+  select(hus_careseek_efgh, all_of(t3_vars)) %>%
+  gtsummary::tbl_summary(
+    by = hus_careseek_efgh,
+    label = t3_labels,
+    percent = "row",  # Row percentages for stratified columns
+    type = list(gtsummary::all_dichotomous() ~ "categorical")
+  ) %>%
+  gtsummary::add_n() %>%  # Add sample size before merging
+  gtsummary::modify_spanning_header(c("stat_1", "stat_2") ~ "**Sought Care at EFGH**")
+
+# Merge the three tables
+t.aim1 <- gtsummary::tbl_merge(
+  tbls = list(df.care_overall, df.care_stratified, df.care_efgh),
+  tab_spanner = c("**Overall (Column %)**", "**Sought Care (Row %)**",
+                  "**Sought Care at EFGH facility (Row %)**")
+) %>%
+  gtsummary::bold_labels()
+```
+
+```{r}
+#| label: tbl-supp4
+#| results: asis
+
+cat("\n\\begin{landscape}\n\n")
+cap_supp4 <- "Sociodemographic and clinical characteristics of EFGH healthcare utilization survey respondents (children 6-35 months old who experienced diarrhea in the past two weeks)."
+toc_entry(4, cap_supp4)
+set_table_number(4)
+
+# gtsummary's own footnote is removed here (inside a longtable it would print
+# as a row of the table) and re-printed below the table with cat_notes()
+tbl_supp4 <- t.aim1 %>%
+  gtsummary::modify_footnote(gtsummary::all_stat_cols() ~ NA_character_) %>%
+  gtsummary::as_kable_extra(
+    caption = cap_supp4,
+    booktabs = TRUE, longtable = TRUE, linesep = ""
+  ) %>%
+  kable_styling(latex_options = c("repeat_header", "hold_position"),
+                font_size = 8.5) %>%
+  column_spec(1, width = "5cm")
+
+print(tbl_supp4)
+cat_notes(general = "Values are n (%) for categorical variables and median (IQR) for continuous variables. Percentages are column percentages in the overall column and row percentages in all other columns.")
+cat("\n\\end{landscape}\n")
+
+```
+
+
+```{r}
+#| label: tbl-all-diarrhea
+#| results: asis
+
+cap_supp5a <- "Incidence, bias, and bootstrap Wald 95\\% CI performance by scenario and healthcare-seeking adjustment approach -- all diarrhea"
+
+cat("\n\\begin{landscape}\n\n")
+set_table_number("5A")
+toc_group("Simulation Results")
+toc_entry("5A", cap_supp5a, raw = TRUE)
+build_table("All diarrhea", cap_supp5a)
+cat("\\end{landscape}\n")
+```
+
+```{r}
+#| label: tbl-msd
+#| results: asis
+
+cap_supp5b <- "Incidence, bias, and bootstrap Wald 95\\% CI performance by scenario and healthcare-seeking adjustment approach -- MSD"
+
+cat("\n\\begin{landscape}\n\n")
+set_table_number("5B")
+toc_entry("5B", cap_supp5b, raw = TRUE)
+build_table("MSD", cap_supp5b)
+cat("\\end{landscape}\n")
+```
+
+```{r}
+#| label: tbl-ps-summary
+#| results: asis
+
+# ===========================================================================
+# Supplementary Table 6: marginal care-seeking % and PS weight statistics by
+# scenario and PS model (follows Tables 5A/5B). Reads
+# simulation/clean data/ps_summary_all_scenarios.Rds (one row per sim x PS
+# model x scenario; models are main_terms and lasso). Every cell is median
+# (IQR) across simulated datasets.
+# ===========================================================================
+ps_df <- readRDS(here::here("simulation", "clean data", "ps_summary_all_scenarios.Rds"))
+
+ps_tbl <- ps_df %>%
+  filter(model != "true") %>%
+  mutate(
+    careseek_level = case_when(
+      grepl("average care seeking$", scenario)              ~ "Average",
+      grepl("low care seeking$", scenario)                  ~ "Low",
+      grepl("high care seeking$", scenario)                 ~ "High",
+      grepl("high-interaction care seeking$", scenario)     ~ "Interaction"
+    ),
+    careseek_level = factor(careseek_level,
+                            levels = c("High", "Average", "Low", "Interaction")),
+    cases_level = case_when(
+      grepl("^Average cases", scenario) ~ "Average",
+      grepl("^High cases", scenario)    ~ "High",
+      grepl("^Low cases", scenario)     ~ "Low"
+    ),
+    cases_level = factor(cases_level, levels = c("High", "Average", "Low")),
+    model_label = factor(model,
+                         levels = c("main_terms", "lasso"),
+                         labels = c("Main terms PS model", "Interaction PS model"))
+  ) %>%
+  group_by(scenario, cases_level, careseek_level, model_label) %>%
+  summarise(
+    hc_prop_disp  = fmt_median_iqr_pct(hc_prop),
+    w_median_disp = fmt_median_iqr(w_median, accuracy = 0.01),
+    w_max_disp    = fmt_median_iqr(w_max,    accuracy = 0.1),
+    gamma_disp    = fmt_median_iqr_pct(gamma_cv, accuracy = 1),
+    w_p_cv_disp   = fmt_median_iqr(w_p_cv,   accuracy = 0.1),
+    .groups = "drop"
+  ) %>%
+  arrange(cases_level, careseek_level, model_label)
+
+ps_scen_rle    <- rle(as.character(ps_tbl$scenario))
+ps_scen_ends   <- cumsum(ps_scen_rle$lengths)
+ps_scen_starts <- ps_scen_ends - ps_scen_rle$lengths + 1
+
+cap_supp6 <- "Marginal healthcare-seeking proportion and propensity score (PS) weight summaries by scenario and PS model"
+
+# footnote markers: 1 = marginal % is from the HUS data; 2 = PS weight
+# distributions are among cases (printed under the table by cat_notes())
+ps_fm1 <- kableExtra::footnote_marker_number(1, "latex")
+ps_fm2 <- kableExtra::footnote_marker_number(2, "latex")
+
+ps_hdr <- linebreak(
+  c("PS model",
+    paste0("Marginal care-\nseeking \\%", ps_fm1),
+    paste0("Median\nPS weight", ps_fm2),
+    paste0("Maximum\nPS weight", ps_fm2),
+    paste0("CV cutpoint\n(percentile)", ps_fm2),
+    paste0("Maximum PS weight\nat CV cutpoint", ps_fm2)),
+  align = c("l", "c", "c", "c", "c", "c")
+)
+
+tbl_supp5 <- ps_tbl %>%
+  transmute(model_label = as.character(model_label),
+            hc_prop_disp, w_median_disp, w_max_disp, gamma_disp, w_p_cv_disp) %>%
+  kbl(caption = cap_supp6, col.names = ps_hdr, escape = FALSE,
+      booktabs = TRUE, longtable = TRUE, linesep = "", align = "lccccc") %>%
+  kable_styling(latex_options = c("repeat_header", "hold_position"),
+                font_size = 8) %>%
+  column_spec(1, width = "3.4cm")
+
+for (i in seq_along(ps_scen_rle$values)) {
+  tbl_supp5 <- tbl_supp5 %>%
+    pack_rows(ps_scen_rle$values[i], ps_scen_starts[i], ps_scen_ends[i])
+}
+
+cat("\n\\clearpage\n\n")
+set_table_number(6)
+toc_entry(6, cap_supp6)
+print(tbl_supp5)
+cat_notes(
+  general = c(
+    "All cells are median (IQR) across simulated datasets. PS weight = 1 / propensity score. CV cutpoint is the percentile at which weights are truncated, chosen by 5-fold cross-validation (90th to 99th percentiles); maximum PS weight at CV cutpoint is the largest weight after truncation at that percentile.",
+    "Main terms PS model: main effects only. Interaction PS model: model selected by the LASSO, which can include interactions."),
+  numbered = c(
+    "Marginal care-seeking % is the proportion of children with diarrhea who sought care, estimated from the healthcare utilization survey (HUS) data in each simulated dataset.",
+    "Propensity score weight distributions are among cases (children with diarrhea enrolled in the study), not among the HUS respondents."))
+```
+
+```{r}
+#| label: prep-methods
+
+# ===========================================================================
+# PART 2: coverage and width by CI method (methods on the columns)
+# ===========================================================================
+
+method_levels <- c("Bootstrap percentile", "Bootstrap Wald",
+                   "M-estimation", "Monte Carlo")
+
+# decimals shown for widths (incidence units); raise if widths are small
+width_accuracy <- 0.1
+
+# scenario sort keys (case-count level first, then care-seeking level, each high to low) --
+# same parsing as summary_tbl above
+add_scenario_sort <- function(df) {
+  df %>%
+    mutate(
+      careseek_level = case_when(
+        grepl("average care seeking$", scenario) ~ "Average",
+        grepl("low care seeking$", scenario)     ~ "Low",
+        grepl("high care seeking$", scenario)    ~ "High",
+        grepl("high-interaction care seeking$", scenario) ~ "Interaction"
+      ),
+      careseek_level = factor(careseek_level,
+                              levels = c("High", "Average", "Low", "Interaction")),
+      cases_level = case_when(
+        grepl("^Average cases", scenario) ~ "Average",
+        grepl("^High cases", scenario)    ~ "High",
+        grepl("^Low cases", scenario)     ~ "Low"
+      ),
+      cases_level = factor(cases_level, levels = c("High", "Average", "Low"))
+    )
+}
+
+unc_df <- add_scenario_sort(unc_df) %>%
+  filter(is.na(hc_adjustment_cat) | hc_adjustment_cat != "True PS model")
+
+# ---- rows for the incidence-type tables ----
+# Enrolled / Sought care at study facilities / Sought care, plus "Total"
+# (overall) using the main terms PS model with CV truncation only.
+inc_type_rows <- unc_df %>%
+  filter(inc_type != "Total" |
+           (hc_adjustment_cat == "Main terms PS model" &
+              hc_adjustment == "PS weights (trunc. CV)")) %>%
+  mutate(
+    row_label = ifelse(inc_type == "Total",
+                       "Total (main terms PS, CV truncation)",
+                       gsub("\n", " ", as.character(inc_type), fixed = TRUE)),
+    row_order = as.integer(inc_type)
+  )
+
+# ---- rows for the overall-by-adjustment tables ----
+# Same "Main terms:" / "Interaction:" labelling as the Part 1 tables, since
+# the display labels repeat across the two PS models.
+overall_rows <- unc_df %>%
+  filter(inc_type == "Total") %>%
+  mutate(
+    row_label = esc_pct(case_when(
+      hc_adjustment_cat == "Marginal or stratified %" ~ as.character(hc_adjustment),
+      hc_adjustment_cat == "Main terms PS model"      ~ paste("Main terms:", as.character(hc_adjustment)),
+      hc_adjustment_cat == "Interaction PS model"     ~ paste("Interaction:", as.character(hc_adjustment))
+    )),
+    row_order = as.integer(hc_adjustment_cat) * 100 + as.integer(hc_adjustment)
+  )
+
+# Coverage cell: mean coverage across sims, red at 94% or lower, bold when
+# greater than 94% and lower than 96% (same criteria as the Part 1 coverage column)
+coverage_cells <- function(cov) {
+  disp <- ifelse(is.na(cov), "--", esc_pct(scales::percent(cov, accuracy = 0.1)))
+  cell_spec(disp, format = "latex", escape = FALSE,
+            color = ifelse(!is.na(cov) & cov <= 0.94, "red", "black"),
+            bold = !is.na(cov) & cov > 0.94 & cov < 0.96)
+}
+
+# Builds one landscape longtable: rows packed by scenario, one column per
+# method. `rows` is inc_type_rows or overall_rows; `stat` is "coverage" or
+# "width"
+build_method_table <- function(rows, msd_level, stat = c("coverage", "width"),
+                               row_header, caption, notes = NULL) {
+  stat <- match.arg(stat)
+
+  s <- rows %>%
+    filter(gems_msd == msd_level) %>%
+    group_by(scenario, careseek_level, cases_level, row_order, row_label, method) %>%
+    summarise(
+      cell = if (stat == "coverage") safe_mean(coverage) else NA_real_,
+      width_disp = if (stat == "width") fmt_median_iqr(width, accuracy = width_accuracy) else NA_character_,
+      .groups = "drop"
+    )
+
+  s$disp <- if (stat == "coverage") coverage_cells(s$cell) else s$width_disp
+
+  wide <- s %>%
+    select(scenario, careseek_level, cases_level, row_order, row_label, method, disp) %>%
+    tidyr::pivot_wider(names_from = method, values_from = disp) %>%
+    arrange(cases_level, careseek_level, row_order)
+
+  # make sure every method has a column even if it has no rows at all
+  for (m in setdiff(method_levels, names(wide))) wide[[m]] <- "--"
+  wide <- wide %>%
+    mutate(across(all_of(method_levels), ~ ifelse(is.na(.x), "--", .x)))
+
+  df <- wide %>% select(scenario, row_label, all_of(method_levels))
+
+  scenario_rle <- rle(as.character(df$scenario))
+  group_ends <- cumsum(scenario_rle$lengths)
+  group_starts <- group_ends - scenario_rle$lengths + 1
+
+  hdr <- linebreak(
+    c(row_header, "Bootstrap\npercentile", "Bootstrap\nWald",
+      "M-estimation", "Monte Carlo"),
+    align = "c"
+  )
+
+  tbl <- df %>%
+    select(-scenario) %>%
+    kbl(caption = caption, col.names = hdr, escape = FALSE,
+        booktabs = TRUE, longtable = TRUE,
+        linesep = "", align = "lcccc") %>%
+    kable_styling(latex_options = c("repeat_header", "hold_position"),
+                  font_size = 8) %>%
+    column_spec(1, width = "6.5cm")
+
+  for (i in seq_along(scenario_rle$values)) {
+    tbl <- tbl %>%
+      pack_rows(scenario_rle$values[i], group_starts[i], group_ends[i])
+  }
+
+  if (!is.null(notes)) {
+    tbl <- tbl %>%
+      footnote(general = notes, general_title = "", threeparttable = FALSE)
+  }
+  tbl
+}
+
+cov_notes <- c(
+  "Red: 95% CI or SI coverage is 94% or lower.",
+  "Bold: 95% CI or SI coverage is greater than 94% and lower than 96%.")
+inc_notes <- c("Total row: overall incidence using the main terms PS model with CV truncation.")
+width_notes <- c("Width is the 95% CI or SI upper minus lower bound, median (IQR) across sims.")
+interval_note <- "Bootstrap and M-estimation output confidence intervals (CI), Monte Carlo simulations output simulation intervals (SI)."
+
+# helper to emit one portrait page (Supplementary Tables 6-11 are not
+# landscape); `num` is the supplementary table number (e.g. "7A"), which also
+# puts the table's caption in the table of contents. Notes are printed with
+# cat_notes() so long notes wrap within the narrower portrait page.
+landscape_table <- function(num, rows, msd_level, stat, row_header, caption,
+                            notes = NULL) {
+  cat("\n\\clearpage\n\n")
+  set_table_number(num)
+  toc_entry(num, caption, raw = TRUE)
+  print(build_method_table(rows, msd_level, stat, row_header, caption))
+  cat_notes(general = notes)
+}
+```
+
+```{r}
+#| label: tbl-cov-inc-ad
+#| results: asis
+
+landscape_table("7A", inc_type_rows, "All diarrhea", "coverage", "Incidence type",
+                "95\\% CI or SI coverage by scenario, incidence type, and method -- all diarrhea",
+                notes = c(cov_notes, inc_notes, interval_note))
+```
+
+```{r}
+#| label: tbl-cov-inc-msd
+#| results: asis
+
+landscape_table("7B", inc_type_rows, "MSD", "coverage", "Incidence type",
+                "95\\% CI or SI coverage by scenario, incidence type, and method -- MSD",
+                notes = c(cov_notes, inc_notes, interval_note))
+```
+
+```{r}
+#| label: tbl-width-inc-ad
+#| results: asis
+
+landscape_table("8A", inc_type_rows, "All diarrhea", "width", "Incidence type",
+                "95\\% CI or SI width by scenario, incidence type, and method -- all diarrhea",
+                notes = c(width_notes, inc_notes, interval_note))
+```
+
+```{r}
+#| label: tbl-width-inc-msd
+#| results: asis
+
+landscape_table("8B", inc_type_rows, "MSD", "width", "Incidence type",
+                "95\\% CI or SI width by scenario, incidence type, and method -- MSD",
+                notes = c(width_notes, inc_notes, interval_note))
+```
+
+```{r}
+#| label: prep-real
+
+# ===========================================================================
+# PART 3: real-data (EFGH) tables -- Supplementary Tables 9A/9B, 10A/10B and 11A/11B
+# ===========================================================================
+real_dir <- here::here("output", "methods manuscript")
+
+# country labels / order as in figures 5 and 6 (descending healthcare-seeking)
+country_labels <- c(
+  "Pakistan"   = "Pakistan (55% healthcare-seeking)",
+  "Malawi"     = "Malawi (49% healthcare-seeking)",
+  "The Gambia" = "The Gambia (38% healthcare-seeking)",
+  "Kenya"      = "Kenya (30% healthcare-seeking)",
+  "Bangladesh" = "Bangladesh (22% healthcare-seeking)",
+  "Peru"       = "Peru (21% healthcare-seeking)",
+  "Mali"       = "Mali (16% healthcare-seeking)"
+)
+
+fmt2 <- function(x) scales::comma(x, accuracy = 0.01)
+
+# pack rows by consecutive blocks of `groups` (pack_rows escapes the label)
+pack_by <- function(tbl, groups) {
+  g <- rle(as.character(groups))
+  ends <- cumsum(g$lengths)
+  starts <- ends - g$lengths + 1
+  for (i in seq_along(g$values)) {
+    tbl <- tbl %>% pack_rows(g$values[i], starts[i], ends[i])
+  }
+  tbl
+}
+
+# ---- Tables 10A/10B: incidence, Wald CI, and CI width by adjustment approach --
+real_results <- readRDS(file.path(real_dir, "clean data", "bootstrap_inc_clean.Rds"))
+
+hc_levels <- c(
+  "Marginal care seeking %", "Care seeking % by age group",
+  "Care seeking % by age group and wealth",
+  "Main terms: PS weights", "Main terms: PS weights (trunc. CV)",
+  "Interaction: PS weights", "Interaction: PS weights (trunc. CV)"
+)
+
+real_wald <- real_results %>%
+  filter(result_type == "incidence",
+         inc_type == "Total",
+         ci_kind == "Wald",
+         !grepl("99%|95%", hc_adjustment)) %>%
+  mutate(
+    hc_label = case_when(
+      hc_adjustment_cat == "Marginal or stratified %" ~ as.character(hc_adjustment),
+      hc_adjustment_cat == "Main terms PS model"      ~ paste("Main terms:", as.character(hc_adjustment)),
+      hc_adjustment_cat == "Interaction PS model"     ~ paste("Interaction:", as.character(hc_adjustment))
+    ),
+    hc_label = factor(hc_label, levels = hc_levels),
+    country  = factor(unname(country_labels[as.character(country)]),
+                      levels = unname(country_labels)),
+    gems_msd = as.character(gems_msd),
+    width    = ci_upper - ci_lower
+  )
+
+stopifnot("unmatched hc_adjustment labels in Tables 10A/10B data" = !anyNA(real_wald$hc_label),
+          "unmatched country labels in Tables 10A/10B data" = !anyNA(real_wald$country),
+          "expected one row per country x outcome x approach" =
+            nrow(real_wald) == nrow(distinct(real_wald, country, gems_msd, hc_label)))
+
+build_real_inc_table <- function(msd_level, caption) {
+  df <- real_wald %>%
+    filter(gems_msd == msd_level) %>%
+    arrange(country, hc_label) %>%
+    transmute(country,
+              hc_label = esc_pct(as.character(hc_label)),
+              est      = fmt2(est),
+              ci       = paste0(fmt2(ci_lower), " - ", fmt2(ci_upper)),
+              width    = fmt2(width))
+
+  hdr <- linebreak(c("Healthcare-seeking\nadjustment approach",
+                     "Incidence\n(per 100 person-years)",
+                     "Bootstrap Wald\n95\\% CI", "CI width"),
+                   align = c("l", "c", "c", "c"))
+
+  df %>%
+    select(-country) %>%
+    kbl(caption = caption, col.names = hdr, escape = FALSE,
+        booktabs = TRUE, longtable = TRUE, linesep = "", align = "lccc") %>%
+    kable_styling(latex_options = c("repeat_header", "hold_position"),
+                  font_size = 8.5) %>%
+    column_spec(1, width = "7cm") %>%
+    pack_by(df$country)
+}
+```
+
+```{r}
+#| label: prep-real-methods
+
+# ---- Tables 9A/9B (incidence and CI or SI) and 11A/11B (CI or SI width) by
+# country, method, and incidence type; both use the data prepared here ----
+geex_raw <- readRDS(file.path(real_dir, "geex_ci_results_cv_trim.RDS"))
+boot_raw <- readRDS(file.path(real_dir, "boot_all_results.RDS"))
+mc_raw   <- readRDS(file.path(real_dir, "mc_norm_results_cv_trim.RDS"))
+
+# incidence results only; every incidence type is kept, but the "Total"
+# (overall) rows are restricted to the main terms PS model w/ CV truncation
+# (the other types don't depend on the adjustment approach, so repeated rows
+# collapse to unique rows once the adjustment column is dropped)
+keep_main_cv_all <- function(df) {
+  if ("result_type" %in% names(df)) {
+    df <- filter(df, result_type == "incidence")
+  }
+  if ("hc_adjustment" %in% names(df)) {
+    df <- df %>%
+      filter(!(as.character(inc_type) %in% c("overall", "Total")) |
+               hc_adjustment == "ps_weight_trunc_cv") %>%
+      select(-hc_adjustment)
+  }
+  stopifnot("no incidence rows left after filtering" = nrow(df) > 0)
+  distinct(df)
+}
+
+width_from <- function(df, lo, hi, method) {
+  df %>%
+    transmute(country  = as.character(country),
+              gems_msd = as.character(gems_msd),
+              inc_type = as.character(inc_type),
+              method   = method,
+              lower    = as.numeric(unlist(.data[[lo]])),
+              upper    = as.numeric(unlist(.data[[hi]])),
+              width    = upper - lower)
+}
+
+boot_k <- keep_main_cv_all(boot_raw) |> 
+  select(country,inc_type,est,starts_with("perc_"),starts_with("wald_"),gems_msd) |> 
+  distinct()
+
+real_width <- bind_rows(
+  width_from(boot_k, "perc_cis_lower", "perc_cis_upper", "Bootstrap percentile"),
+  width_from(boot_k, "wald_cis_lower", "wald_cis_upper", "Bootstrap Wald"),
+  width_from(keep_main_cv_all(geex_raw), "ci_lower", "ci_upper", "M-estimation"),
+  width_from(keep_main_cv_all(mc_raw),   "ci_lower", "ci_upper", "Monte Carlo")
+)
+
+# raw incidence-type codes -> display labels (unrecognized codes are kept
+# as they are and listed last)
+inc_level_label <- function(x) {
+  case_when(
+    grepl("crude",   x, ignore.case = TRUE) ~ "Enrolled",
+    grepl("enroll",  x, ignore.case = TRUE) ~ "Sought care at study facilities",
+    grepl("efgh",    x, ignore.case = TRUE) ~ "Sought care",
+    grepl("overall", x, ignore.case = TRUE) ~ "Total (main terms PS, CV truncation)",
+    TRUE ~ x
+  )
+}
+inc_levels <- c("Enrolled", "Sought care at study facilities", "Sought care",
+                "Total (main terms PS, CV truncation)")
+
+real_width <- real_width %>%
+  mutate(
+    inc_label = inc_level_label(inc_type),
+    inc_label = factor(inc_label, levels = union(inc_levels, unique(inc_label))),
+    # outcome is coded 0 = All diarrhea, 1 = MSD (already-labeled values are kept)
+    gems_msd  = case_when(gems_msd %in% c("0", "All diarrhea") ~ "All diarrhea",
+                          gems_msd %in% c("1", "MSD")          ~ "MSD"),
+    country   = factor(unname(country_labels[country]), levels = unname(country_labels)),
+    method    = factor(method, levels = method_levels)
+  )
+
+stopifnot("unmatched country labels in Tables 9A/9B and 11A/11B data" = !anyNA(real_width$country),
+          "unmatched outcome labels in Tables 9A/9B and 11A/11B data" = !anyNA(real_width$gems_msd),
+          "expected one row per country x outcome x incidence type x method" =
+            nrow(real_width) == nrow(distinct(real_width, country, gems_msd, inc_label, method)))
+
+# point estimates (the same for every method; taken from the bootstrap results)
+real_est <- boot_k %>%
+  transmute(country  = as.character(country),
+            gems_msd = as.character(gems_msd),
+            inc_type = as.character(inc_type),
+            est      = as.numeric(unlist(est))) %>%
+  mutate(
+    inc_label = inc_level_label(inc_type),
+    inc_label = factor(inc_label, levels = levels(real_width$inc_label)),
+    gems_msd  = case_when(gems_msd %in% c("0", "All diarrhea") ~ "All diarrhea",
+                          gems_msd %in% c("1", "MSD")          ~ "MSD"),
+    country   = factor(unname(country_labels[country]), levels = unname(country_labels))
+  ) %>%
+  distinct(country, gems_msd, inc_label, est)
+
+stopifnot("unmatched labels in Tables 9A/9B incidence estimates" =
+            !anyNA(real_est$country) & !anyNA(real_est$gems_msd) & !anyNA(real_est$inc_label),
+          "expected one estimate per country x outcome x incidence type" =
+            nrow(real_est) == nrow(distinct(real_est, country, gems_msd, inc_label)))
+
+# Tables 9A/9B: incidence (per 100 person-years) and 95% CI or SI by method
+build_real_ci_table <- function(msd_level, caption) {
+  ci_wide <- real_width %>%
+    filter(gems_msd == msd_level) %>%
+    mutate(disp = paste0(fmt2(lower), " - ", fmt2(upper))) %>%
+    select(country, inc_label, method, disp) %>%
+    tidyr::pivot_wider(names_from = method, values_from = disp)
+
+  wide <- real_est %>%
+    filter(gems_msd == msd_level) %>%
+    select(country, inc_label, est) %>%
+    left_join(ci_wide, by = c("country", "inc_label")) %>%
+    mutate(est = fmt2(est)) %>%
+    arrange(country, inc_label)
+
+  for (m in setdiff(method_levels, names(wide))) wide[[m]] <- "--"
+  df <- wide %>%
+    mutate(across(all_of(method_levels), ~ ifelse(is.na(.x), "--", .x)),
+           inc_label = esc_pct(as.character(inc_label))) %>%
+    select(country, inc_label, est, all_of(method_levels))
+
+  hdr <- linebreak(c("Incidence type", "Incidence\n(per 100 person-years)",
+                     "Bootstrap percentile\n95\\% CI", "Bootstrap Wald\n95\\% CI",
+                     "M-estimation\n95\\% CI", "Monte Carlo\n95\\% SI"),
+                   align = c("l", "c", "c", "c", "c", "c"))
+
+  df %>%
+    select(-country) %>%
+    kbl(caption = caption, col.names = hdr, escape = FALSE,
+        booktabs = TRUE, longtable = TRUE, linesep = "", align = "lccccc") %>%
+    kable_styling(latex_options = c("repeat_header", "hold_position"),
+                  font_size = 8) %>%
+    column_spec(1, width = "4.6cm") %>%
+    pack_by(df$country)
+}
+
+build_real_width_table <- function(msd_level, caption) {
+  wide <- real_width %>%
+    filter(gems_msd == msd_level) %>%
+    mutate(disp = fmt2(width)) %>%
+    select(country, inc_label, method, disp) %>%
+    tidyr::pivot_wider(names_from = method, values_from = disp) %>%
+    arrange(country, inc_label)
+
+  for (m in setdiff(method_levels, names(wide))) wide[[m]] <- "--"
+  df <- wide %>%
+    mutate(across(all_of(method_levels), ~ ifelse(is.na(.x), "--", .x)),
+           inc_label = esc_pct(as.character(inc_label))) %>%
+    select(country, inc_label, all_of(method_levels))
+
+  hdr <- linebreak(c("Incidence type", "Bootstrap\npercentile", "Bootstrap\nWald",
+                     "M-estimation", "Monte Carlo"), align = "c")
+
+  df %>%
+    select(-country) %>%
+    kbl(caption = caption, col.names = hdr, escape = FALSE,
+        booktabs = TRUE, longtable = TRUE, linesep = "", align = "lcccc") %>%
+    kable_styling(latex_options = c("repeat_header", "hold_position"),
+                  font_size = 8.5) %>%
+    column_spec(1, width = "6.5cm") %>%
+    pack_by(df$country)
+}
+
+# one portrait page per table, with notes printed below it; `group` adds a
+# section-level TOC entry above the table (used once, for the first EFGH table)
+real_landscape <- function(num, tbl, caption, notes, group = NULL) {
+  cat("\n\\clearpage\n\n")
+  if (!is.null(group)) toc_group(group)
+  set_table_number(num)
+  toc_entry(num, caption, raw = TRUE)
+  print(tbl)
+  cat_notes(general = notes)
+}
+
+real_inc_notes <- c(
+  "CI = confidence interval. Incidence is Shigella diarrhea per 100 person-years (Total incidence). CI width is the upper minus lower bound of the bootstrap Wald 95% CI.",
+  "Percentages are the marginal proportion of children with diarrhea seeking care in each country based on HUS responses.")
+real_ci_notes <- c(
+  "CI = confidence interval, SI = simulation interval. Incidence is Shigella diarrhea per 100 person-years; the point estimate is the same for all methods. Bootstrap and M-estimation output CIs; Monte Carlo simulations output SIs.",
+  "Total row: overall incidence using the main terms PS model with CV truncation. Percentages are the marginal proportion of children with diarrhea seeking care in each country based on HUS responses.")
+real_width_notes <- c(
+  "CI = confidence interval, SI = simulation interval. Width is the upper minus lower bound of the 95% CI or SI, in Shigella diarrhea per 100 person-years. Bootstrap and M-estimation output CIs; Monte Carlo simulations output SIs.",
+  "Total row: overall incidence using the main terms PS model with CV truncation. Percentages are the marginal proportion of children with diarrhea seeking care in each country based on HUS responses.")
+```
+
+```{r}
+#| label: tbl-real-ci-ad
+#| results: asis
+
+cap_supp9a <- "Incidence and 95\\% CI or SI by country, uncertainty method, and incidence type, EFGH data -- all diarrhea"
+real_landscape("9A", build_real_ci_table("All diarrhea", cap_supp9a),
+               cap_supp9a, real_ci_notes, group = "EFGH Results")
+```
+
+```{r}
+#| label: tbl-real-ci-msd
+#| results: asis
+
+cap_supp9b <- "Incidence and 95\\% CI or SI by country, uncertainty method, and incidence type, EFGH data -- MSD"
+real_landscape("9B", build_real_ci_table("MSD", cap_supp9b),
+               cap_supp9b, real_ci_notes)
+```
+
+```{r}
+#| label: tbl-real-inc-ad
+#| results: asis
+
+cap_supp10a <- "Incidence, bootstrap Wald 95\\% CI, and CI width by country and healthcare-seeking adjustment approach, EFGH data -- all diarrhea"
+real_landscape("10A", build_real_inc_table("All diarrhea", cap_supp10a),
+               cap_supp10a, real_inc_notes)
+```
+
+```{r}
+#| label: tbl-real-inc-msd
+#| results: asis
+
+cap_supp10b <- "Incidence, bootstrap Wald 95\\% CI, and CI width by country and healthcare-seeking adjustment approach, EFGH data -- MSD"
+real_landscape("10B", build_real_inc_table("MSD", cap_supp10b),
+               cap_supp10b, real_inc_notes)
+```
+
+```{r}
+#| label: tbl-real-width-ad
+#| results: asis
+
+cap_supp11a <- "95\\% CI or SI width by country, uncertainty method, and incidence type, EFGH data -- all diarrhea"
+real_landscape("11A", build_real_width_table("All diarrhea", cap_supp11a),
+               cap_supp11a, real_width_notes)
+```
+
+```{r}
+#| label: tbl-real-width-msd
+#| results: asis
+
+cap_supp11b <- "95\\% CI or SI width by country, uncertainty method, and incidence type, EFGH data -- MSD"
+real_landscape("11B", build_real_width_table("MSD", cap_supp11b),
+               cap_supp11b, real_width_notes)
+```
+

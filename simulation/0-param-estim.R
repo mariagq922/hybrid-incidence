@@ -4,7 +4,7 @@ pacman::p_load(dplyr,
 
 # load data ----
 # source('R/0-data-cleaning-formatting.R')
-data.path <- c("...")
+data.path <- c("/Users/mariagarcia/Dropbox (Personal)/UW-UVA EFGH Shared Folder/Data requests/20250407 Final data for Maria/")
 hus.df <- readRDS(paste0(data.path,"PE_HUS_Final.Rds"))
 hus.care <- readRDS(paste0(data.path,"PE_HUS_Careseek.Rds"))
 hus.wealth <- readRDS(paste0(data.path,"PE_HUS_Wealth.Rds"))
@@ -127,11 +127,21 @@ hus.df %>%
 
 # propensity to seek care 
 m.prop <- glm(hus_careseek_mad ~ age +
-                age*(fever_days +
-                vomit_days +
-                stools +
-                blood) +
-                wealth_quintile,
+              fever_days +
+              vomit_days +
+              stools +
+              blood +
+              wealth_quintile +
+              age * fever_days + 
+              age * vomit_days + 
+              age * stools +
+              age * wealth_quintile + 
+              fever_days * vomit_days + 
+              fever_days * stools +
+              fever_days * blood +
+              fever_days * wealth_quintile +
+              stools * blood + 
+              stools * wealth_quintile,
               data = df.m %>% filter(hus==1), 
               family = binomial)
 
@@ -151,4 +161,15 @@ m.shig <- glm(tac_pos ~ age +
                 blood +
                 wealth_quintile,
               data = df.m %>% filter(case==1), 
+              family = binomial)
+
+# propensity that case is MSD 
+# filtered to those with no blood since all with blood are MSD
+m.msd <- glm(gems_msd ~ age +
+                fever_days +
+                vomit_days +
+                stools +
+                wealth_quintile +
+                tac_pos,
+              data = df.m %>% filter(case==1 & blood == 0), 
               family = binomial)

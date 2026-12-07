@@ -6,4 +6,4 @@
 .DS_Store
 
 # simulation raw data too large
-/simulation/sim data
+/simulation/output/simulated datasets

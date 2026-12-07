@@ -5,7 +5,7 @@
 # 3-m-estimation.R to match run_mestimation.R (simulation version):
 #   - healthcare-seeking adjustment uses the MAIN-TERMS propensity score model
 #     (age, sex, fever_days, vomit_days, vomit_times, stools, blood, wealth
-#     quintile, country; no interactions) -- same model as 4a-bootstrap-ps-wt-sens.R
+#     quintile, country; no interactions) -- same model as 4a-bootstrap.R
 #     with CROSS-VALIDATED truncation (Ju, Schwab & van der Laan 2019, sec 3.1)
 #   - every incidence is estimated for all diarrhea (gems_msd = 0) AND
 #     GEMS moderate-to-severe diarrhea (gems_msd = 1)
@@ -74,7 +74,7 @@ n_c <- length(country_levels)
 ################################################################################
 
 # MAIN-TERMS propensity for healthcare seeking -- identical to
-# ps_formula_main in 4a-bootstrap-ps-wt-sens.R (main effects only, no interactions)
+# ps_formula_main in 4a-bootstrap.R (main effects only, no interactions)
 mestim_reg <- hus_careseek_mad ~ countryKenya + countryMalawi + countryMali + countryPakistan + countryPeru + countryTheGambia +
   age +
   sex +
@@ -100,7 +100,7 @@ area_reg <- cluster_complete ~ countryKenya + countryMalawi + countryMali +
 ################################################################################
 
 # CV-based adaptive PS truncation (Ju, Schwab & van der Laan 2019, sec 3.1;
-# DOI: 10.1177/0962280218774817) -- identical to 4a-bootstrap-ps-wt-sens.R.
+# DOI: 10.1177/0962280218774817) -- identical to 4a-bootstrap.R.
 # Selects the truncation quantile gamma minimizing the V-fold cross-validated
 # negative log-likelihood of the PS model (fit on hus == 1 data). repeats > 1
 # averages the loss surface over independent fold splits before taking argmin.

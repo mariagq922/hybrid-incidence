@@ -27,7 +27,7 @@ true_case_df2 <- case_df |>
             msd_all_num = sum(msd_all_num))
 
 # estimate true incidence ----
-# true_denom_df is built in 3-simulation-diff-truth.R directly from each
+# true_denom_df is built in 3-simulation.R directly from each
 # replicate's country == 1 child count (age 6-35), before any other-site
 # data is generated -- so it's already restricted to country == 1.
 true_df <- true_case_df2 |> 
@@ -51,7 +51,7 @@ saveRDS(true_df,here::here(my.path,"true_inc.RDS"))
 # healthcare utilization data ----
 # hus_rows_df is already filtered (enumerated households, age 6-35, diarrhea==1)
 # and already covers all 7 countries -- built per-replicate in
-# 3-simulation-diff-truth.R to avoid carrying full population microdata.
+# 3-simulation.R to avoid carrying full population microdata.
 sim_hus <- hus_rows_df |> 
   mutate(hus = 1,
          case = 0,

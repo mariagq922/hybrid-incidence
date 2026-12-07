@@ -96,7 +96,7 @@ area_reg <- cluster_complete ~ countryKenya + countryMalawi + countryMali +
 ################################################################################
 
 # Ju, Schwab & van der Laan (2019) sec 3.1 -- identical to 3-m-estimation.R /
-# 4a-bootstrap-ps-wt-sens.R.
+# 4a-bootstrap.R.
 select_gamma_cv <- function(ps_formula, data, gammas = seq(0.90, 1, by = 0.01),
                             V = 5, repeats = 10, direction = c("lower", "upper")) {
 

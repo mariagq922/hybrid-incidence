@@ -2,7 +2,7 @@
 # 4b-clean-bootstrap-hc-adjust-results.R
 #
 # Cleans/formats bootstrap confidence-interval results from the real-data
-# application (4a-bootstrap-ps-wt-sens.R's boot_all_results.RDS).
+# application (4a-bootstrap.R's boot_all_results.RDS).
 #
 # ==============================================================================
 
@@ -16,7 +16,7 @@ library(here)
 boot_path <- here::here("output", "methods manuscript", "boot_all_results.RDS")
 
 if (!file.exists(boot_path)) {
-  stop("Missing ", boot_path, " -- run 4a-bootstrap-ps-wt-sens.R first.")
+  stop("Missing ", boot_path, " -- run 4a-bootstrap.R first.")
 }
 
 boot_ci_df <- readRDS(boot_path)

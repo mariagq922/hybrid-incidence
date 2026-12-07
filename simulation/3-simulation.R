@@ -12,7 +12,7 @@ set.seed(2025)
 source(here::here("simulation","1-sim-param.R"))
 
 # functions
-source(here::here("simulation","2-functions-diff-truth.R"))
+source(here::here("simulation","2-functions.R"))
 
 # Calibrate other-site intercept range for the high-interaction scenario ----
 # The same intercept range implies different marginal care-seeking under

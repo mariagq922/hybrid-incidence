@@ -154,7 +154,7 @@ n_cases_high <- n_cases * 3
 # m_shig2$weights <- NULL        # Remove weights (if present)
 # m_shig2$prior.weights <- NULL  # Remove prior weights
 # saveRDS(m_shig2, here::here("data","m_shig.Rds"))
-m_shig2 <- readRDS(here::here("data","m_shig.Rds"))
+m_shig <- readRDS(here::here("data","m_shig.Rds"))
 
 ## probability that diarrhea is MSD
 # propensity that diarrhea is MSD 
@@ -180,4 +180,4 @@ m_shig2 <- readRDS(here::here("data","m_shig.Rds"))
 # m_msd2$weights <- NULL        # Remove weights (if present)
 # m_msd2$prior.weights <- NULL  # Remove prior weights
 # saveRDS(m_msd2, here::here("data","m_msd.Rds"))
-m_msd2 <- readRDS(here::here("data","m_msd.Rds"))
+m_msd <- readRDS(here::here("data","m_msd.Rds"))

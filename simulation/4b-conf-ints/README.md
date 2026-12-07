@@ -59,7 +59,7 @@ live instead on project storage (`PROJECT_ROOT` in `scenario_config.R`,
 shared with the LASSO pipeline):
 
 ```
-/projects/entericsepi/maria/M-estim-incidence/           <- PROJECT_ROOT
+/projects/dbenkes/maria/M-estim-incidence/           <- PROJECT_ROOT
 ├── simulated datasets/                    <- same input data the LASSO pipeline reads
 │   ├── average/obs_df.RDS
 │   └── ... (one subfolder per scenario)
